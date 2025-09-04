@@ -1,0 +1,53 @@
+---
+title: "MSF_Paper_Visualization"
+author: "Ruth Buck"
+date: "2025-09-04"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+library(dplyr)
+library(ggplot2)
+library(ggraph)
+library(readxl)
+library(stringr)
+library(tidygraph)
+
+```
+
+```{r}
+nodes <- read_excel("msf_code_statistics.xlsx", sheet = "nodes")
+edges <- read_excel("msf_code_statistics.xlsx", sheet = "edges")
+
+nodes <- rbind(nodes, 
+               data.frame("group" = c("Thematic"), "level" = c(0), "code_full"=c("Thematic codes"),
+                          "code_short" = c("Thematic codes"), "freq_all" = c(377),"freq_epi" = c(161),
+                          "freq_field" = c(123),"freq_advisor" = c(93)))
+
+edges <- rbind(edges, 
+               data.frame("group" = rep("Thematic",5),
+                          "to" = c("Process of responding to outbreak","Areas of success","Limitations",
+                                   "Current data, tools, and methods","Desired new or improved data, tools, and methods"),
+                          "from" = rep("Thematic codes",5)))
+
+nodes <- nodes %>%
+  mutate(code_short = str_wrap(code_short, width = 20))
+graph <- tbl_graph(nodes = nodes, edges = edges, node_key = "code_full") 
+```
+
+```{r fig.width=7, fig.height=7}
+ggraph(graph, 'dendrogram', circular = TRUE) + 
+  geom_edge_bend(strength = .25) +
+  geom_node_label(aes(label=code_short, fill = group), size = 2)+
+  scale_fill_manual(values=c("#4abccb","#a24ef1","#ef5350","#ff9800","#32bd59","white")) + 
+  coord_fixed() +
+  theme_void() +
+  theme(legend.position = "none")
+
+ggsave("code_hierarchy.png")
+
+```
